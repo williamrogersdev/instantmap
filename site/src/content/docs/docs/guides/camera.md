@@ -16,6 +16,8 @@ await map.fitBounds([-74.05, 40.68, -73.9, 40.82]);              // [west, south
 
 The animations follow `prefers-reduced-motion`: they jump instead.
 
+When something covers part of the map, such as a panel over its left edge, pass `padding` to `setCamera` or `flyTo` and the point lands in the middle of what is left: `map.flyTo({ center, zoom: 10, padding: { left: 400 } })`. For the first view, `paddedCenter(center, zoom, padding)` gives the centre to start from.
+
 To start on the fitted view, so the poster already shows every marker, work the camera out before the map exists with `fitView(markers, { width, height }, options)` from `instantmap-js` or `instantmap-js/server`, and give its `center` and `zoom` to the element or `staticUrl`.
 
 ## Reading the view

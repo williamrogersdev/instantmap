@@ -5,12 +5,14 @@ import { createPortal } from "react-dom";
 import { defineInstantMap, type InstantMapElement } from "./index.ts";
 import { PLACES_LABEL, placeItemsHtml } from "./places.ts";
 import { posterSources } from "./static-url.ts";
-import type { Camera, CardImages, CardOptions, Cluster, Detail, LngLat, LoadMode, Marker, ScrollZoom, Theme } from "./types.ts";
+import type { Camera, CardImages, CardOptions, Cluster, Detail, LngLat, LoadMode, Marker, OverlayAnchor, ScrollZoom, Shape, Theme } from "./types.ts";
 
 export interface InstantMapProps<Data = unknown> {
   center: LngLat;
   zoom: number;
   markers?: readonly Marker<Data>[];
+  /** Lines and circles drawn over the map, under the markers. */
+  shapes?: readonly Shape[];
   theme?: Theme;
   colors?: Partial<Record<string, string>>;
   cluster?: number | false;
@@ -38,6 +40,8 @@ export interface InstantMapProps<Data = unknown> {
   agentNoun?: string;
   className?: string;
   style?: CSSProperties;
+  /** `<MapOverlay>` elements: your own components pinned to places on the map. */
+  children?: ReactNode;
   renderPopup?: ((marker: Marker<Data>) => ReactNode) | null;
   onMarkerClick?: (marker: Marker<Data>, event: CustomEvent) => void;
   onMarkerEnter?: (marker: Marker<Data>) => void;
@@ -112,6 +116,11 @@ function InstantMapInner<Data>(props: InstantMapProps<Data>, ref: React.Forwarde
     const node = element.current;
     if (node) node.colors = props.colors ?? {};
   }, [props.colors]);
+
+  useEffect(() => {
+    const node = element.current;
+    if (node && (props.shapes?.length || node.shapes.length)) node.shapes = props.shapes ?? [];
+  }, [props.shapes]);
 
   useEffect(() => {
     const node = element.current;
@@ -198,6 +207,7 @@ function InstantMapInner<Data>(props: InstantMapProps<Data>, ref: React.Forwarde
         // The live map rewrites this list as it moves, so React sets it once and leaves its children alone.
         <ul data-im-places="" aria-label={typeof places === "object" && places.label ? places.label : PLACES_LABEL} dangerouslySetInnerHTML={{ __html: placeItems }} suppressHydrationWarning />
       )}
+      {props.children}
       {popup && props.renderPopup ? createPortal(props.renderPopup(popup.marker), popup.host) : null}
     </instant-map>
   );
@@ -206,3 +216,30 @@ function InstantMapInner<Data>(props: InstantMapProps<Data>, ref: React.Forwarde
 export const InstantMap = forwardRef(InstantMapInner) as <Data = unknown>(
   props: InstantMapProps<Data> & { ref?: React.Ref<InstantMapHandle<Data>> },
 ) => ReturnType<typeof InstantMapInner>;
+
+export interface MapOverlayProps {
+  lng: number;
+  lat: number;
+  /** Which point of the overlay sits on the place. Default "center"; "bottom" for a pin. */
+  anchor?: OverlayAnchor;
+  /**
+   * Let the overlay take clicks, hovers and focus. Without it, presses fall through to the map so a drag that starts
+   * on the overlay still pans. Presses on an interactive overlay never pan the map.
+   */
+  interactive?: boolean;
+  className?: string;
+  style?: CSSProperties;
+  children?: ReactNode;
+}
+
+/**
+ * Your own component pinned to a place: a pin, a badge, a card. Put it inside `<InstantMap>`. It is positioned over
+ * the first image and follows the live map as it moves; it is hidden until it has been placed.
+ */
+export function MapOverlay({ lng, lat, anchor, interactive, className, style, children }: MapOverlayProps) {
+  return (
+    <div slot="overlay" data-lng={lng} data-lat={lat} data-anchor={anchor} data-interactive={interactive ? "" : undefined} className={className} style={style}>
+      {children}
+    </div>
+  );
+}

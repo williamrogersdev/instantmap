@@ -26,6 +26,8 @@ Works with React 18 and 19, on the client and on the server. The file starts wit
 | `center` | `[lng, lat]` | required | A new value jumps the map there. To animate, call `ref.current.flyTo()` instead. |
 | `zoom` | `number` | required | A new value jumps the map there. |
 | `markers` | `Marker<Data>[]` | `[]` | Pass a new array to update. Memoise it if you build it in render. |
+| `shapes` | `Shape[]` | `[]` | Lines and circles drawn over the map. See [Overlays, lines and circles](/docs/guides/overlays-and-shapes/). Memoise it if you build it in render. |
+| `children` | `<MapOverlay>` elements | none | Your own components pinned to places. |
 | `theme` | `"daylight" \| "midnight" \| "paper" \| "mono"` | `"daylight"` | |
 | `colors` | `Partial<Record<PaletteKey, string>>` | none | Memoise it if you build it in render. Pass `undefined` to clear the overrides. |
 | `cluster` | `number \| false` | `44` | |
@@ -56,6 +58,17 @@ Works with React 18 and 19, on the client and on the server. The file starts wit
 | `onInteractive` | `()` |
 
 Handlers are read from the latest render, so inline arrow functions don't re-subscribe anything.
+
+## `<MapOverlay>`
+
+A component of yours pinned to a place, placed inside `<InstantMap>`. It follows the map as it moves and stays hidden until placed.
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `lng`, `lat` | `number` | required | |
+| `anchor` | `"center" \| "bottom" \| ...` | `"center"` | Which point of the overlay sits on the place. A pin uses `"bottom"`. |
+| `interactive` | `boolean` | `false` | Take clicks, hovers and focus. Without it, presses fall through to the map. |
+| `className`, `style`, `children` | | | `style={{ zIndex }}` stacks overlays. |
 
 ## Ref
 

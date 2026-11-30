@@ -77,6 +77,7 @@ The `colors` attribute lists `token:hex` pairs without the `#`. Tokens are sorte
 | `card` | `CardOptions` | Options for the built-in card: `{ layout?, action?, target?, closeLabel? }`. Takes priority over the `card-*` attributes. |
 | `theme` | `string` | Same as the attribute. |
 | `colors` | `Partial<Record<PaletteKey, string>>` | Token overrides, e.g. `{ accent: "#ff5a5f" }`. Reading it returns a copy. |
+| `shapes` | `Shape[]` | Lines and circles drawn over the map, under the markers. See [Overlays, lines and circles](/docs/guides/overlays-and-shapes/). |
 | `camera` | `{ center: [lng, lat], zoom }` | Read-only. Current view. |
 | `bounds` | `[west, south, east, north]` | Read-only. Visible area. |
 | `selected` | `Marker \| null` | Read-only. Use `select()` to change. |
@@ -114,12 +115,14 @@ interface Marker<Data = unknown> {
 
 A marker with a `label` draws as a pill; without one it draws as a dot. Markers that would overlap merge into a numbered cluster.
 
+Children with `slot="overlay"` and `data-lng`/`data-lat` are your own elements pinned to places; see [Overlays, lines and circles](/docs/guides/overlays-and-shapes/).
+
 ## Methods
 
 | Method | Returns | What it does |
 | --- | --- | --- |
-| `setCamera({ center?, zoom? })` | `this` | Jump without animation. |
-| `flyTo({ center?, zoom?, duration?, animate? })` | `Promise<void>` | Animate there. Zooms out mid-flight for long trips. Respects `prefers-reduced-motion`. |
+| `setCamera({ center?, zoom?, padding? })` | `this` | Jump without animation. With `padding`, `center` lands in the middle of the area it leaves clear. |
+| `flyTo({ center?, zoom?, padding?, duration?, animate? })` | `Promise<void>` | Animate there. Zooms out mid-flight for long trips. Respects `prefers-reduced-motion`. |
 | `fitBounds(boundsOrMarkers, { padding?, maxZoom?, minZoom?, wholeZoom?, duration?, animate? })` | `Promise<void>` | Fit `[west, south, east, north]` or an array of markers. [`fitView`](/docs/reference/javascript/) gives the same view without a map. |
 | `select(id \| null)` | `void` | Select a marker and open its card; `null` closes it. Fires `select` when the selection changes. |
 | `highlight(id \| null)` | `void` | Emphasise a marker without opening anything. Use it for list hover. |

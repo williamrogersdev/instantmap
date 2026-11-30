@@ -56,6 +56,22 @@ The built-in card needs no code. Change it in four steps, using only what you ne
 
 Card images are fetched ahead of the click for up to 8 markers nearest the centre (`card-images="visible|hover|off"`, `cardImages` in React). Serve them about 560 px wide, in WebP or AVIF, with long cache headers.
 
+## Overlays, lines and circles
+
+Pin your own components to places, and draw routes and radiuses. Both line up over the first image as well as the live map.
+
+```tsx
+import { InstantMap, MapOverlay } from "instantmap-js/react";
+
+<InstantMap center={[-84.39, 33.75]} zoom={6} shapes={[{ type: "line", coordinates: [from, to], color: "var(--brand)", dash: [2, 1.4] }]}>
+  <MapOverlay lng={-84.39} lat={33.75} anchor="bottom" interactive>
+    <button onClick={open}>Atlanta warehouse</button>
+  </MapOverlay>
+</InstantMap>
+```
+
+Without React: children with `slot="overlay"` and `data-lng`/`data-lat` (plus `data-anchor`, `data-interactive`), and `map.shapes = [...]`. Circles take a radius in metres. `setCamera` and `flyTo` take `padding`, so a point lands in the middle of what a side panel leaves clear.
+
 ## Brand colours
 
 ```ts
@@ -75,7 +91,7 @@ staticUrl({ center: [-122.42, 37.77], zoom: 12, width: 960, height: 480, ...bran
 | --- | --- |
 | `instantmap-js` | The `<instant-map>` element, `staticUrl`, `clusterAt`, themes, `resolvePalette`, `brandTheme` |
 | `instantmap-js/server` | `staticUrl`, `posterHtml`, themes, `brandTheme`. No element, no `window`. |
-| `instantmap-js/react` | The `<InstantMap>` component |
+| `instantmap-js/react` | The `<InstantMap>` and `<MapOverlay>` components |
 | `instantmap-js/card` | `defaultCard`, `cardFromTemplate`, `safeUrl`, `escapeHtml`, `CARD_CSS` |
 | `instantmap-js/brand` | `brandTheme`, `brandThemeFromCss` |
 | `instantmap-js/instant-map.js` | The ready-built script-tag loader |

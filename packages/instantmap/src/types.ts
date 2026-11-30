@@ -34,9 +34,16 @@ export interface Camera {
   zoom: number;
 }
 
+export type Padding = number | { top?: number; right?: number; bottom?: number; left?: number };
+
 export interface CameraOptions {
   center?: LngLat;
   zoom?: number;
+  /**
+   * Space in pixels the map keeps clear on each side, such as a panel over its left edge: `center` lands in the
+   * middle of what is left. A single number pads every side equally and so moves nothing.
+   */
+  padding?: Padding;
 }
 
 export interface AnimationOptions {
@@ -45,7 +52,7 @@ export interface AnimationOptions {
 }
 
 export interface FitOptions extends AnimationOptions {
-  padding?: number | { top?: number; right?: number; bottom?: number; left?: number };
+  padding?: Padding;
   maxZoom?: number;
   /** Never zoom out further than this. Default 0. */
   minZoom?: number;
@@ -109,3 +116,34 @@ export interface InstantMapEventMap<Data = unknown> {
   interactive: Event;
   idle: Event;
 }
+
+/** What lines and circles are drawn with. Colours are any CSS colour, including `var(--brand)`. */
+export interface ShapeStyle {
+  color?: string;
+  /** Stroke width in pixels. Default 2. */
+  width?: number;
+  opacity?: number;
+  /** Dash and gap lengths in multiples of the stroke width, as in MapLibre's `line-dasharray`: `[2, 1.5]`. */
+  dash?: readonly number[];
+}
+
+/** A line through two or more points, drawn over the map. */
+export interface LineShape extends ShapeStyle {
+  type: "line";
+  coordinates: readonly LngLat[];
+}
+
+/** A circle of a real-world radius, drawn over the map. Without `color` it has no outline. */
+export interface CircleShape extends ShapeStyle {
+  type: "circle";
+  center: LngLat;
+  /** Radius in metres. */
+  radius: number;
+  fill?: string;
+  fillOpacity?: number;
+}
+
+export type Shape = LineShape | CircleShape;
+
+/** Where an overlay sits against its point: `bottom` puts its bottom edge on the point, as for a pin. */
+export type OverlayAnchor = "center" | "top" | "bottom" | "left" | "right" | "top-left" | "top-right" | "bottom-left" | "bottom-right";

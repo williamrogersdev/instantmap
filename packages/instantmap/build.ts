@@ -33,7 +33,7 @@ for (const output of cdn.outputs) {
   const name = output.path.split("/").pop()!;
   const text = await Bun.file(output.path).text();
   // The entry is a stub that imports the element; the element is what a page pays for up front.
-  const role = name === "instant-map.js" ? "entry" : text.includes("card-layout") ? "engine" : text.includes("Describe the map") ? "agent" : "element";
+  const role = name === "instant-map.js" ? "entry" : text.includes("stroke-dasharray") ? "layers" : text.includes("card-layout") ? "engine" : text.includes("Describe the map") ? "agent" : "element";
   sizes[role] = await gzip(output.path);
 }
 sizes.upfront = (sizes.entry ?? 0) + (sizes.element ?? 0);

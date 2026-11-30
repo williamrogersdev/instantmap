@@ -1,4 +1,4 @@
-export { fitView } from "./fit.ts";
+export { fitView, paddedCenter } from "./fit.ts";
 export { describeView, markersIn, nearest, distanceKm, viewBounds, viewGroups, placesHtml, placeItemsHtml, type ViewInput, type ViewGroup, type ViewDescription, type DescribedPlace, type DescribedCluster } from "./places.ts";
 export { staticUrl, posterSources, tileUrl, DEFAULT_SRC, MAX_STATIC_SIZE, type StaticUrlInput } from "./static-url.ts";
 export { clusterAt, boundsOf, mercatorX, mercatorY, longitudeOf, latitudeOf, DEFAULT_CLUSTER_DISTANCE } from "./cluster.ts";

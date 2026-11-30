@@ -308,7 +308,7 @@ export class Engine<Data = unknown> implements EngineHandle {
     if (event.type === "wheel") return this.#onWheel(event as WheelEvent);
     const pointer = event as PointerEvent;
     const { x, y } = this.#local(pointer);
-    if (this.#popupHost?.contains(event.target as Node) || (event.target as Element)?.closest?.("[slot=popup]")) return;
+    if (this.#popupHost?.contains(event.target as Node) || (event.target as Element)?.closest?.("[slot=popup],[slot=overlay]")) return;
     switch (event.type) {
       case "pointerdown":
         if (pointer.button !== 0 && pointer.pointerType === "mouse") return;

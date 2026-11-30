@@ -3,8 +3,9 @@
 
 // Gzipped bytes. These are deliberate ceilings: raise them only on purpose, in a change that says why.
 const BUDGETS = {
-  upfront: 8192, // loader plus element, fetched on every page that uses the map
+  upfront: 8448, // loader plus element, fetched on every page that uses the map. 0.3.0 raised it from 8192 for camera padding and the overlay slot, which must work before the engine loads.
   engine: 13312, // fetched on first intent (hover, touch or scroll into view)
+  layers: 1536, // lines, circles and overlays, fetched only by a page that sets shapes or slots an overlay in
   agent: 3072, // fetched only with the agent-tools attribute, in a browser that has WebMCP
 } as const;
 

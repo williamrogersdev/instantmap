@@ -1,8 +1,8 @@
 import { boundsOf, DEFAULT_CLUSTER_DISTANCE, latitudeOf, longitudeOf, mercatorX, mercatorY, TILE_SIZE } from "./cluster.ts";
-import { fitView } from "./fit.ts";
+import { fitView, paddedCenter } from "./fit.ts";
 import { DEFAULT_SRC, MAX_STATIC_SIZE, pixelRatio, staticUrl } from "./static-url.ts";
 import { decodeColors, parseColor } from "./colors.ts";
-import type { AnimationOptions, Bounds, Camera, CameraOptions, CardOptions, FitOptions, InstantMapEventMap, LngLat, LoadMode, Marker, PopupRenderer, Theme } from "./types.ts";
+import type { AnimationOptions, Bounds, Camera, CameraOptions, CardOptions, FitOptions, InstantMapEventMap, LngLat, LoadMode, Marker, PopupRenderer, Shape, Theme } from "./types.ts";
 
 // This file is everything a page pays for before anyone touches the map: the element, its first image and
 // the camera arithmetic. Tiles, markers, gestures and cards live in engine.ts, fetched on the first sign of intent.
@@ -63,6 +63,7 @@ const CSS = `
 ::slotted(img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:3;transform-origin:50% 50%;transition:opacity .32s ease}
 ::slotted(picture){position:absolute;inset:0;z-index:3}
 ::slotted(template){display:none}
+::slotted([slot=overlay]:not([data-placed])){visibility:hidden}
 ::slotted(ul[data-im-places]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0}
 .credit{position:absolute;right:0;bottom:0;z-index:7;font:11px/18px system-ui,sans-serif;padding:0 7px;border-top-left-radius:8px;background:color-mix(in srgb,var(--im-card) 82%,transparent);color:var(--im-muted)}
 .credit a{color:inherit;text-decoration:none}
@@ -171,6 +172,9 @@ export class InstantMapElement<Data = unknown> extends Base {
   #held: { event: PointerEvent; x: number; y: number; moved: number } | null = null;
   #tapped: { x: number; y: number } | null = null;
   #agent: AbortController | null = null;
+  #shapes: readonly Shape[] = [];
+  #layers: { draw(): void } | null = null;
+  #layersLoading: Promise<void> | null = null;
 
   connectedCallback(): void {
     if (this.#connected) {
@@ -270,6 +274,17 @@ export class InstantMapElement<Data = unknown> extends Base {
     this.#applyPalette();
   }
 
+  /** Lines and circles drawn over the map, under the markers. */
+  get shapes(): readonly Shape[] {
+    return this.#shapes;
+  }
+
+  set shapes(value: readonly Shape[]) {
+    this.#shapes = Array.from(value ?? []);
+    if (this.#shapes.length) this.#wantLayers();
+    this.#layers?.draw();
+  }
+
   get camera(): Camera {
     const state = this.#state;
     return { center: [longitudeOf(state.x), latitudeOf(state.y)], zoom: state.zoom };
@@ -298,11 +313,12 @@ export class InstantMapElement<Data = unknown> extends Base {
   setCamera(options: CameraOptions): this {
     const state = this.#state;
     this.#engine?.stop();
-    if (options.center) {
-      state.x = mercatorX(options.center[0]);
-      state.y = mercatorY(options.center[1]);
-    }
     if (options.zoom !== undefined && Number.isFinite(options.zoom)) state.zoom = clampZoom(options.zoom);
+    if (options.center) {
+      const [lng, lat] = paddedCenter(options.center, state.zoom, options.padding);
+      state.x = mercatorX(lng);
+      state.y = mercatorY(lat);
+    }
     if (this.#engine) this.#engine.schedule();
     else this.#drawPoster();
     this.dispatchEvent(new CustomEvent("move", { detail: this.camera, bubbles: true, composed: true }));
@@ -310,7 +326,9 @@ export class InstantMapElement<Data = unknown> extends Base {
   }
 
   flyTo(options: CameraOptions & AnimationOptions): Promise<void> {
-    return this.#load().then((engine) => engine.flyTo(options));
+    const { padding, ...camera } = options;
+    if (camera.center) camera.center = paddedCenter(camera.center, camera.zoom ?? this.#state.zoom, padding);
+    return this.#load().then((engine) => engine.flyTo(camera));
   }
 
   fitBounds(target: Bounds | readonly Pick<Marker, "lng" | "lat">[], options: FitOptions = {}): Promise<void> {
@@ -396,7 +414,7 @@ export class InstantMapElement<Data = unknown> extends Base {
 
   #upgradeProperties(): void {
     const own = this as unknown as Record<string, unknown>;
-    for (const key of ["markers", "popup", "card", "theme", "colors"]) {
+    for (const key of ["markers", "popup", "card", "theme", "colors", "shapes"]) {
       if (!Object.prototype.hasOwnProperty.call(this, key)) continue;
       const value = own[key];
       delete own[key];
@@ -406,9 +424,10 @@ export class InstantMapElement<Data = unknown> extends Base {
 
   #build(): void {
     this.#root = this.attachShadow({ mode: "open" });
-    this.#root.innerHTML = `<style>${CSS}</style><style></style><div class="viewport" part="viewport"><slot></slot><div class="credit" part="attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a></div></div>`;
+    this.#root.innerHTML = `<style>${CSS}</style><style></style><div class="viewport" part="viewport"><slot></slot><slot name="overlay"></slot><div class="credit" part="attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a></div></div>`;
     this.#variables = this.#root.querySelectorAll("style")[1]!;
     this.#viewport = this.#root.querySelector(".viewport")!;
+    this.#root.querySelector("slot[name=overlay]")!.addEventListener("slotchange", () => this.#wantLayers());
     if (!this.hasAttribute("tabindex")) this.tabIndex = 0;
     if (!this.hasAttribute("role")) this.setAttribute("role", "application");
     if (!this.hasAttribute("aria-label")) this.setAttribute("aria-label", "Map");
@@ -461,7 +480,7 @@ export class InstantMapElement<Data = unknown> extends Base {
     };
     // A press that lands while the engine is still on its way is kept, so the first drag or tap is not lost.
     const track = (event: PointerEvent): void => {
-      if (this.#engine) return;
+      if (this.#engine || (event.target as Element).closest?.("[slot=overlay]")) return;
       const point = local(event);
       if (event.type === "pointerdown") {
         if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -571,9 +590,22 @@ export class InstantMapElement<Data = unknown> extends Base {
     camera.zoom = state.zoom = natural.zoom + Math.log2(cover);
     state.posterGrouping = { level: Math.floor(natural.zoom), zoom: state.zoom };
     state.revision++;
+    this.#layers?.draw();
+  }
+
+  // Overlays and shapes are drawn by a separate file, fetched the first time a page uses either.
+  #wantLayers(): void {
+    this.#layersLoading ??= import("./layers.ts").then(({ Layers }) => {
+      this.#layers = new Layers(this, this.#viewport);
+      this.#layers.draw();
+    });
+    this.#layersLoading.catch(() => {
+      this.#layersLoading = null;
+    });
   }
 
   #drawPoster(): void {
+    this.#layers?.draw();
     const state = this.#state;
     const poster = state.poster;
     const camera = state.posterCamera;

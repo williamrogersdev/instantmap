@@ -1,8 +1,21 @@
 import { boundsOf, latitudeOf, longitudeOf, mercatorX, mercatorY, TILE_SIZE } from "./cluster.ts";
-import type { Bounds, FitOptions, LngLat, Marker } from "./types.ts";
+import type { Bounds, FitOptions, LngLat, Marker, Padding } from "./types.ts";
 
 export const DEFAULT_FIT_PADDING = 48;
 export const DEFAULT_FIT_MAX_ZOOM = 16;
+
+/**
+ * The camera centre that shows `center` in the middle of the area `padding` leaves clear at `zoom`:
+ * with a 400 px panel over the left edge, pass `{ left: 400 }`.
+ */
+export function paddedCenter(center: LngLat, zoom: number, padding: Padding = 0): LngLat {
+  if (typeof padding === "number") return center;
+  const world = TILE_SIZE * 2 ** zoom;
+  return [
+    longitudeOf(mercatorX(center[0]) + ((padding.right ?? 0) - (padding.left ?? 0)) / 2 / world),
+    latitudeOf(mercatorY(center[1]) + ((padding.bottom ?? 0) - (padding.top ?? 0)) / 2 / world),
+  ];
+}
 
 /**
  * The camera that fits bounds or points into a frame of the given size, without a map: use it to build the poster
@@ -27,8 +40,6 @@ export function fitView(
   const fitted = Math.log2(Math.min(width / spanX, height / spanY) / TILE_SIZE);
   const clamped = Math.max(options.minZoom ?? 0, Math.min(options.maxZoom ?? DEFAULT_FIT_MAX_ZOOM, fitted));
   const zoom = options.wholeZoom ? Math.floor(clamped) : clamped;
-  const world = TILE_SIZE * 2 ** zoom;
-  const centerX = (mercatorX(west) + mercatorX(east)) / 2 + (padding.right - padding.left) / 2 / world;
-  const centerY = (mercatorY(north) + mercatorY(south)) / 2 + (padding.bottom - padding.top) / 2 / world;
-  return { center: [longitudeOf(centerX), latitudeOf(centerY)], zoom };
+  const middle: LngLat = [longitudeOf((mercatorX(west) + mercatorX(east)) / 2), latitudeOf((mercatorY(north) + mercatorY(south)) / 2)];
+  return { center: paddedCenter(middle, zoom, padding), zoom };
 }

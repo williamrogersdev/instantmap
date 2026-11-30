@@ -93,6 +93,14 @@ const { center, zoom } = fitView(listings, { width: 960, height: 540 }, { paddin
 | `minZoom` | `number` | `0` | |
 | `wholeZoom` | `boolean` | `false` | Round the zoom down to a whole level, where tiles and the poster are sharpest. |
 
+## `paddedCenter(center, zoom, padding)`
+
+The camera centre that shows `center` in the middle of the area `padding` leaves clear at `zoom`, for a first view with a panel over part of the map. `setCamera` and `flyTo` take the same `padding` themselves.
+
+```ts
+const start = paddedCenter([-84.39, 33.75], 6, { left: 400, top: 64 });
+```
+
 ## `clusterAt(markers, zoom, distance?)`
 
 The clustering function the element and the server both run. Use it when you need the same groups outside the map, for example a list that says "12 listings in this area".

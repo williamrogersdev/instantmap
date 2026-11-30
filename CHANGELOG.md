@@ -4,6 +4,19 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.3.0]
+
+### Added
+
+- Overlays: children with `slot="overlay"` and `data-lng`/`data-lat` are pinned to places and follow the map, over the first image as well as the live map. `data-anchor` picks which point sits on the place; `data-interactive` lets an overlay take clicks without panning the map. In React, `<MapOverlay lng lat anchor interactive>` inside `<InstantMap>`.
+- Lines and circles: `map.shapes` (the `shapes` prop in React) draws lines through points and circles with a radius in metres, with colour (CSS variables work), width, opacity, dash and fill.
+- `padding` on `setCamera` and `flyTo`: the point lands in the middle of what a side panel leaves clear. `paddedCenter()` gives the same centre for a first view.
+- The code that draws overlays and shapes is a separate file (about 1.4 KB gzipped) fetched only by a page that uses them.
+
+### Changed
+
+- The up-front budget is 8448 bytes gzipped, up from 8192, for camera padding and the overlay slot, which must work before the engine loads.
+
 ## [0.2.0]
 
 ### Added

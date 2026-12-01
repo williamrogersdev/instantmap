@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 
+- `fitBounds` applied uneven padding twice, so with `{ left: 150 }` the bounds moved 225 px and could land under the panel. They now land inside the padding.
 - With `load="none"`, a camera change scaled the old picture, and a new picture that arrived later kept that scale, so pins sat in the wrong place. A new picture now shows at its own camera, and a map that draws its own picture fetches a new one when the camera changes.
 - A map with `load="none"` is a picture to assistive tech: `role="img"`, out of the tab order, without the "map" role description.
 - The map's accessible name comes from the first image's `alt` when there is no `aria-label`, and `alt` on `<InstantMap>` names the map, not only its image.

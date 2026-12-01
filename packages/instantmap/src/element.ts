@@ -335,8 +335,9 @@ export class InstantMapElement<Data = unknown> extends Base {
   }
 
   fitBounds(target: Bounds | readonly Pick<Marker, "lng" | "lat">[], options: FitOptions = {}): Promise<void> {
+    const { padding: _padding, ...animation } = options;
     const view = fitView(target, { width: this.clientWidth || 640, height: this.clientHeight || 400 }, options);
-    return this.flyTo({ ...options, ...view });
+    return this.flyTo({ ...animation, ...view });
   }
 
   select(id: string | number | null | undefined): void {

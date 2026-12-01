@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- `fitBounds` applied uneven padding twice, so with `{ left: 150 }` the bounds moved 225 px and could land under the panel. They now land inside the padding.
+
 ## [0.3.0]
 
 ### Added

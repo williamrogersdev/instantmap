@@ -320,7 +320,10 @@ export class InstantMapElement<Data = unknown> extends Base {
       state.y = mercatorY(lat);
     }
     if (this.#engine) this.#engine.schedule();
-    else this.#drawPoster();
+    else {
+      this.#drawPoster();
+      if (this.#ownPoster && this.getAttribute("load") === "none") this.#refreshPoster();
+    }
     this.dispatchEvent(new CustomEvent("move", { detail: this.camera, bubbles: true, composed: true }));
     return this;
   }
@@ -428,10 +431,12 @@ export class InstantMapElement<Data = unknown> extends Base {
     this.#variables = this.#root.querySelectorAll("style")[1]!;
     this.#viewport = this.#root.querySelector(".viewport")!;
     this.#root.querySelector("slot[name=overlay]")!.addEventListener("slotchange", () => this.#wantLayers());
-    if (!this.hasAttribute("tabindex")) this.tabIndex = 0;
-    if (!this.hasAttribute("role")) this.setAttribute("role", "application");
-    if (!this.hasAttribute("aria-label")) this.setAttribute("aria-label", "Map");
-    this.setAttribute("aria-roledescription", "map");
+    const still = this.getAttribute("load") === "none";
+    const poster = this.querySelector<HTMLImageElement>(":scope > img, :scope > picture > img");
+    if (!this.hasAttribute("tabindex")) this.tabIndex = still ? -1 : 0;
+    if (!this.hasAttribute("role")) this.setAttribute("role", still ? "img" : "application");
+    if (!this.hasAttribute("aria-label")) this.setAttribute("aria-label", poster?.getAttribute("alt") || "Map");
+    if (!still) this.setAttribute("aria-roledescription", "map");
   }
 
   #readAttributes(): void {
@@ -571,8 +576,18 @@ export class InstantMapElement<Data = unknown> extends Base {
     img.draggable = false;
     if (img.parentElement !== this) Object.assign(img.style, { position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover", transformOrigin: "50% 50%", transition: "opacity .32s ease" });
     state.posterCamera = { x: state.x, y: state.y, zoom: state.zoom };
+    let shown = img.currentSrc || img.src;
     if (img.complete) this.#syncPosterCamera();
-    else img.addEventListener("load", () => this.#syncPosterCamera(), { once: true });
+    img.addEventListener("load", () => {
+      if (this.#engine || state.poster !== img) return;
+      const src = img.currentSrc || img.src;
+      if (src !== shown) {
+        shown = src;
+        state.posterCamera = { x: state.x, y: state.y, zoom: state.zoom };
+      }
+      this.#syncPosterCamera();
+      this.#drawPoster();
+    });
   }
 
   // The first image is drawn with object-fit: cover, so its true camera depends on the box it landed in.

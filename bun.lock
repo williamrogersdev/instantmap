@@ -11,7 +11,7 @@
     },
     "packages/instantmap": {
       "name": "instantmap-js",
-      "version": "0.1.0",
+      "version": "0.3.0",
       "devDependencies": {
         "@happy-dom/global-registrator": "^21.0.4",
         "@types/react": "19.2.7",

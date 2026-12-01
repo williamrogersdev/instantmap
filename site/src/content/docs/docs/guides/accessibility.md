@@ -9,7 +9,7 @@ sidebar:
 
 | | |
 | --- | --- |
-| **A name** | The element has `role="application"`, `aria-roledescription="map"`, and an `aria-label` (default "Map"; set your own). |
+| **A name** | The element has `role="application"`, `aria-roledescription="map"`, and an `aria-label` (default: the first image's `alt`, else "Map"; set your own). With `load="none"` the map is a picture: `role="img"`, out of the tab order. |
 | **Keyboard use** | Tab to the map; arrow keys pan and `+` / `-` zoom. Tab on to the zoom buttons, then to each visible marker. |
 | **A marker list** | `posterHtml()` and `<InstantMap>` render a hidden list of the places in the first picture, as links, with the page. Once live, the map keeps a button for each visible marker (up to 50) in the same list, named by its title and label, for example "Sunny loft, $420". Enter opens its card. See [Maps AI agents can read](/docs/guides/ai-agents/). |
 | **Focus is visible** | Focus rings use the theme's `accent` colour. |

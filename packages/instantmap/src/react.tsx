@@ -198,6 +198,7 @@ function InstantMapInner<Data>(props: InstantMapProps<Data>, ref: React.Forwarde
       card-images={props.cardImages}
       agent-tools={props.agentTools === undefined || props.agentTools === false ? undefined : props.agentTools === true ? "" : props.agentTools}
       agent-noun={props.agentNoun}
+      aria-label={props.alt}
       class={props.className}
       style={{ display: "block", position: "relative", ...props.style }}
       suppressHydrationWarning

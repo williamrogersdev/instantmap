@@ -1,3 +1,4 @@
+import "./dom.ts";
 import { afterEach, describe, expect, test } from "bun:test";
 import { decodeColors, encodeColors, parseColor } from "../src/colors.ts";
 import { CHROME, CHROME_KEYS, parseMarkerList } from "../src/element.ts";

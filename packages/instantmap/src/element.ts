@@ -349,7 +349,7 @@ export class InstantMapElement<Data = unknown> extends Base {
     if (this.#engine) {
       this.#engine.renderPopup();
       this.#engine.schedule();
-    } else if (key && this.#connected) void this.#load().then((engine) => engine.renderPopup());
+    } else if (key) this.activate();
     this.dispatchEvent(new CustomEvent("select", { detail: { marker: this.selected }, bubbles: true, composed: true }));
   }
 
@@ -373,11 +373,18 @@ export class InstantMapElement<Data = unknown> extends Base {
     return [longitudeOf(state.x + (x - this.clientWidth / 2) / world), latitudeOf(state.y + (y - this.clientHeight / 2) / world)];
   }
 
-  whenIdle(): Promise<void> {
-    if (this.#loading) return this.#loading.then((engine) => engine.whenIdle());
+  async whenIdle(): Promise<void> {
+    if (this.#loading) return (await this.#loading).whenIdle();
     const poster = this.#state.poster;
-    if (!poster || poster.complete) return Promise.resolve();
-    return new Promise((resolve) => poster.addEventListener("load", () => resolve(), { once: true }));
+    if (!poster || poster.complete) return;
+    return new Promise((resolve) => {
+      const controller = new AbortController();
+      const done = () => {
+        controller.abort();
+        resolve();
+      };
+      for (const type of ["load", "error"]) poster.addEventListener(type, done, { signal: controller.signal });
+    });
   }
 
   /** Swap the first image for the live map now, without waiting for a pointer. */
@@ -503,7 +510,9 @@ export class InstantMapElement<Data = unknown> extends Base {
         }
       }
     };
-    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"] as const) this.addEventListener(type, track);
+    const controller = new AbortController();
+    const options = { signal: controller.signal, passive: true };
+    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"] as const) this.addEventListener(type, track, options);
     const wake = (event: Event): void => {
       if (this.#loading) return;
       const point = event instanceof PointerEvent ? event : (event as TouchEvent).touches?.[0];
@@ -511,11 +520,10 @@ export class InstantMapElement<Data = unknown> extends Base {
         const rect = this.getBoundingClientRect();
         state.wake = { start: performance.now(), x: point.clientX - rect.left, y: point.clientY - rect.top };
       }
-      void this.#load().then(() => {
-        for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"] as const) this.removeEventListener(type, track);
-      });
+      this.activate();
     };
-    for (const type of ["pointerenter", "pointerdown", "touchstart", "focus", "wheel"]) this.addEventListener(type, wake, { once: true, passive: true });
+    for (const type of ["pointerenter", "pointerdown", "touchstart", "focus", "wheel"]) this.addEventListener(type, wake, options);
+    this.addEventListener("interactive", () => controller.abort(), options);
     if (mode === "visible") {
       const observer = new IntersectionObserver((entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;

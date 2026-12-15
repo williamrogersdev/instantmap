@@ -6,6 +6,9 @@ const shared = { target: "browser" as const, format: "esm" as const, minify: tru
 // The package: one file per entry point, shared code in chunks, for bundlers.
 const library = await Bun.build({
   ...shared,
+  // A consuming bundler renames lazy imports but cannot rewrite Bun's preload
+  // table. Leave preloading to that bundler. The CDN serves our files directly.
+  modulePreload: false,
   entrypoints: ["src/index.ts", "src/server.ts", "src/react.tsx", "src/card.ts", "src/brand.ts", "src/agent.ts"],
   outdir: "dist",
   external: ["react", "react-dom", "react/jsx-runtime"],

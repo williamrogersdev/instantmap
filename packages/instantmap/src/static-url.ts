@@ -5,15 +5,10 @@ import type { Detail, Marker, StaticUrlOptions } from "./types.ts";
 
 declare const INSTANT_MAP_FROM_SCRIPT: boolean | undefined;
 
-const scriptOrigin = (): string | null => {
-  try {
-    return typeof INSTANT_MAP_FROM_SCRIPT !== "undefined" && INSTANT_MAP_FROM_SCRIPT ? new URL(import.meta.url).origin : null;
-  } catch {
-    return null;
-  }
-};
-
-export const DEFAULT_SRC = scriptOrigin() ?? "https://instantmap.org";
+// The standalone build is an ES module served alongside the tile endpoints.
+export const DEFAULT_SRC = typeof INSTANT_MAP_FROM_SCRIPT !== "undefined" && INSTANT_MAP_FROM_SCRIPT
+  ? new URL(import.meta.url).origin
+  : "https://instantmap.org";
 export const MAX_STATIC_SIZE = 1280;
 export const STYLE_VERSION = "3";
 

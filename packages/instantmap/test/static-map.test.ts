@@ -54,3 +54,39 @@ test("a map that goes live keeps its application role", async () => {
   expect(map.tabIndex).toBe(0);
   map.remove();
 });
+
+test("a failed poster settles whenIdle without loading the engine", async () => {
+  const { map, poster } = staticMap("Offline map");
+  await Promise.resolve();
+  Object.defineProperty(poster, "complete", { value: false });
+  const idle = map.whenIdle();
+  poster.dispatchEvent(new Event("error"));
+  await idle;
+  expect(map.hasAttribute("interactive")).toBe(false);
+  map.remove();
+});
+
+test("the same gesture retries a failed engine import without an unhandled rejection", async () => {
+  const { InstantMapElement } = await import("../src/index.ts");
+  const original = InstantMapElement.loadEngine;
+  const map = document.createElement("instant-map") as InstantMapElement;
+  const poster = document.createElement("img");
+  map.append(poster);
+  let attempts = 0;
+  InstantMapElement.loadEngine = async () => {
+    attempts++;
+    throw new Error("offline");
+  };
+  try {
+    document.body.append(map);
+    await Promise.resolve();
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      map.dispatchEvent(new Event("focus"));
+      await expect(map.whenIdle()).rejects.toThrow("offline");
+      expect(attempts).toBe(attempt);
+    }
+  } finally {
+    map.remove();
+    InstantMapElement.loadEngine = original;
+  }
+});

@@ -142,12 +142,19 @@ try {
   if (process.env.E2E_SKIP_BROWSER === "1") {
     console.log("skip browser check (E2E_SKIP_BROWSER=1)");
   } else {
-    await check("browser: poster, wake, drag and click", async () => {
-      const outDir = process.env.E2E_OUT_DIR ?? mkdtempSync(join(tmpdir(), "instantmap-e2e-"));
-      const run = Bun.spawn(["bun", "run", "scripts/verify-page.ts", `${base}/examples/basic.html`, outDir], { cwd: root, stdout: "inherit", stderr: "inherit" });
-      const code = await run.exited;
-      assert(code === 0, `verify-page exited ${code} (screenshots in ${outDir})`);
-    });
+    for (const build of ["cdn", "bundle"]) {
+      await check(`browser (${build}): poster, wake, drag and click`, async () => {
+        const outDir = process.env.E2E_OUT_DIR ?? mkdtempSync(join(tmpdir(), "instantmap-e2e-"));
+        const run = Bun.spawn(["bun", "run", "scripts/verify-page.ts", `${base}/examples/basic.html`, join(outDir, build)], {
+          cwd: root,
+          env: { ...process.env, E2E_BUNDLE: build === "bundle" ? "1" : "0" },
+          stdout: "inherit",
+          stderr: "inherit",
+        });
+        const code = await run.exited;
+        assert(code === 0, `verify-page exited ${code} (screenshots in ${outDir})`);
+      });
+    }
   }
   console.log("\ne2e passed");
 } catch (error) {

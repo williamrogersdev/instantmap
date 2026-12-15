@@ -4,6 +4,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.3.2]
+
+### Fixed
+
+- Bundled apps no longer preload an obsolete package chunk when the map becomes interactive. The app bundler controls preloading. The standalone script still preloads its own files.
+- Repeating the same gesture retries an engine load that failed. The first failed attempt no longer produces an unhandled promise rejection.
+- A failed poster request now lets `whenIdle()` settle.
+
 ## [0.3.1]
 
 ### Fixed

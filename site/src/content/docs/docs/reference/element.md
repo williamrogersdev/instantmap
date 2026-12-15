@@ -129,10 +129,10 @@ Children with `slot="overlay"` and `data-lng`/`data-lat` are your own elements p
 | `getMarker(id)` | `Marker \| undefined` | Look up by id. |
 | `project(lng, lat)` | `[x, y]` | Screen position in CSS pixels, relative to the element. |
 | `unproject(x, y)` | `[lng, lat]` | The reverse. |
-| `whenIdle()` | `Promise<void>` | Resolves when the image or every tile in view has loaded. |
+| `whenIdle()` | `Promise<void>` | Resolves when the poster finishes loading or fails, or when the active map finishes drawing the tiles in view. |
 | `activate()` | `void` | Load the interactive map now, whatever `load` says. |
 
-`flyTo`, `fitBounds` and `whenIdle` load the engine first if it has not loaded yet.
+`flyTo` and `fitBounds` load the engine if needed. Calling `whenIdle` on a static map leaves it static.
 
 ## Events
 

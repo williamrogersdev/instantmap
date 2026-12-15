@@ -18,6 +18,39 @@ page.on("pageerror", (error) => errors.push(String(error)));
 const failed: string[] = [];
 page.on("requestfailed", (request) => failed.push(`${request.url()} ${request.failure()?.errorText}`));
 
+// Model a downstream build that renames every lazy chunk. Only the application
+// bundle is served, so a preload pointing back into the npm package must fail.
+if (process.env.E2E_BUNDLE === "1") {
+  // Unlike the CDN build, the npm client defaults to the hosted tile service.
+  await page.route("**/*", (route) => {
+    const request = new URL(route.request().url());
+    if (request.origin === new URL(url).origin) return route.continue();
+    errors.push("Unexpected external request: " + request.origin);
+    return route.abort();
+  });
+  await page.route(url, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace("<instant-map ", `<instant-map src="${new URL(url).origin}" `);
+    await route.fulfill({ response, body });
+  });
+  const result = await Bun.build({
+    entrypoints: ["packages/instantmap/dist/index.js"],
+    target: "browser",
+    splitting: true,
+    modulePreload: false,
+    naming: { entry: "instant-map.js", chunk: "app/[hash].js" },
+  });
+  if (!result.success) throw new AggregateError(result.logs);
+  const files = new Map(result.outputs.map((file) => [new URL(file.path, new URL(url).origin).pathname, file]));
+  await page.route("**/*.js", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const file = files.get(path);
+    if (file) return file.text().then((body) => route.fulfill({ contentType: "text/javascript", body }));
+    errors.push("Unexpected script: " + path);
+    return route.fulfill({ status: 404 });
+  });
+}
+
 const started = Date.now();
 await page.goto(url, { waitUntil: "load" });
 const map = page.locator(markerSelector).first();
@@ -25,7 +58,7 @@ await map.waitFor({ state: "attached", timeout: 15000 });
 const poster = await map.evaluate(async (element) => {
   const img = element.querySelector("img");
   if (!img) return { present: false };
-  if (!img.complete) await new Promise((resolve) => img.addEventListener("load", resolve, { once: true }));
+  await img.decode();
   return { present: true, src: img.currentSrc, width: img.naturalWidth, height: img.naturalHeight };
 });
 const firstImageMs = Date.now() - started;
@@ -79,4 +112,4 @@ if (target) {
 }
 console.log(JSON.stringify({ url, firstImageMs, poster, interactive, markerCount, clickedMarker: target, clickResult, errors, failed }, null, 2));
 await browser.close();
-if (errors.length || !interactive || !poster.present || clickResult === "nothing happened") process.exit(1);
+if (errors.length || !interactive || !poster.width || clickResult === "nothing happened") process.exit(1);

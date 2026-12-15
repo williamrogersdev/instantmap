@@ -1,9 +1,8 @@
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import "./dom.ts";
 import { beforeAll, expect, test } from "bun:test";
 import type { InstantMapElement } from "../src/index.ts";
 
 beforeAll(async () => {
-  if (typeof document === "undefined") GlobalRegistrator.register();
   const { defineInstantMap } = await import("../src/index.ts");
   defineInstantMap();
 });

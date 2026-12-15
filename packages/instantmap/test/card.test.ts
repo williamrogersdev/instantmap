@@ -1,10 +1,6 @@
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { beforeAll, describe, expect, test } from "bun:test";
+import "./dom.ts";
+import { describe, expect, test } from "bun:test";
 import { cardFromTemplate, defaultCard, safeUrl } from "../src/card.ts";
-
-beforeAll(() => {
-  if (typeof document === "undefined") GlobalRegistrator.register();
-});
 
 describe("safeUrl", () => {
   test("keeps ordinary addresses", () => {
